@@ -1,0 +1,15 @@
+{
+  "story_id": "public_02",
+  "child": {
+    "name": "نیکا",
+    "age": 5
+  },
+  "story_request": {
+    "theme": "مهربانی با حیوانات",
+    "moral": "محافظت از طبیعت",
+    "setting": "ساحل دریا",
+    "target_word_count": 225,
+    "must_include": ["لاک‌پشت دریایی"],
+    "avoid": ["مرگ", "ترس شدید", "خشونت"]
+  }
+}
