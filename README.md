@@ -1,15 +1,21 @@
 ﻿# LLM Agents - Assignment 2
 
+**Student:** Parisa Abbasabadi
+**Student ID:** 4041284030
 
-Multi-agent system (AutoGen) that generates personalized children's stories.
+A multi-agent system built with **AutoGen** that generates personalized children's stories. The system takes a child's profile (name, age, interests, and story requirements) and produces a short story with a title, the story text, and a moral.
 
-## Setup
+## Agents
 
-pip install -r requirements.txt
-copy .env.example .env
+The system uses three agents that work in a loop:
 
-Put your OpenAI key in .env. Never commit this file.
+1. **Author**: writes a draft story. The child is the main hero. The story uses short sentences and one dialogue per paragraph, and the moral appears only once.
+2. **Editor**: reviews the draft. It scores the draft on 7 criteria (each 0-2), checks safety and length, and returns `VERDICT`, `SCORE`, `ISSUES`, and `FEEDBACK`. A draft is approved when the score is 8 or higher and the safety and length checks pass.
+3. **Storyteller**: prepares the final version in the required format (`TITLE`, `STORY`, `MORAL`).
 
-## Run
+If the Editor does not approve the draft, the Author revises it. At most two revisions are made. After that, the latest draft goes to the Storyteller.
 
-python main.py --input examples\input_01.json --output output.json
+The word count is measured by Python code, not by the LLM. The Editor receives the measured count and only judges it.
+
+## Project structure
+
