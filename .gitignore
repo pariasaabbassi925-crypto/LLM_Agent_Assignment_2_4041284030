@@ -2,3 +2,9 @@
 .venv/
 __pycache__/
 *.pyc
+logs/
+*.bak
+*.bak2
+story_check.txt
+.venv/
+.env
