@@ -32,18 +32,32 @@ def log(title, text):
 
 
 async def ask(agent_factory, task):
-    agent = agent_factory()
-    result = await agent.run(task=task)
-    return result.messages[-1].content
+    import asyncio
+    for wait in (21, 20, 40, 60):
+        await asyncio.sleep(wait)
+        try:
+            agent = agent_factory()
+            result = await agent.run(task=task)
+            return result.messages[-1].content
+        except Exception as e:
+            if "429" not in str(e):
+                raise
+            print("Rate limit hit, waiting...")
+    raise RuntimeError("Rate limit: gave up after retries")
 
 
 async def run_workflow(request):
     target = request["story_request"]["target_word_count"]
     req_json = json.dumps(request, ensure_ascii=False, indent=2)
 
+    def get_score(review):
+        m = re.search(r"SCORE:\s*(\d+)", review)
+        return int(m.group(1)) if m else 0
+
     draft = await ask(create_author, "REQUEST:\n" + req_json)
     log("author draft 1", draft)
 
+    best = None  # (approved, score, draft)
     for attempt in range(MAX_REVISIONS + 1):
         story = extract_story(draft)
         wc = word_count(story)
@@ -55,7 +69,12 @@ async def run_workflow(request):
         review = await ask(create_editor, review_task)
         log(f"editor review {attempt + 1} (words={wc})", review)
 
-        if is_approved(review) or attempt == MAX_REVISIONS:
+        approved = is_approved(review)
+        key = (approved, get_score(review))
+        if best is None or key >= (best[0], best[1]):
+            best = (approved, get_score(review), draft)
+
+        if approved or attempt == MAX_REVISIONS:
             break
 
         revise_task = (
@@ -67,7 +86,21 @@ async def run_workflow(request):
         draft = await ask(create_author, revise_task)
         log(f"author revision {attempt + 1}", draft)
 
+    draft = best[2]
+    log("selected best draft", f"approved={best[0]} score={best[1]}\n{draft}")
+
     final_task = "REQUEST:\n" + req_json + "\n\nDRAFT:\n" + draft
     final = await ask(create_storyteller, final_task)
     log("storyteller final", final)
+
+    # final re-check by the Editor (as in the assignment diagram)
+    final_story = extract_story(final)
+    check_task = (
+        "REQUEST:\n" + req_json
+        + f"\n\nMEASURED_WORD_COUNT: {word_count(final_story)} (target: {target}, allowed range: {round(target*0.9)}-{round(target*1.1)})"
+        + "\n\nDRAFT:\n" + final
+    )
+    check = await ask(create_editor, check_task)
+    log("editor final check", check)
     return final, draft
+

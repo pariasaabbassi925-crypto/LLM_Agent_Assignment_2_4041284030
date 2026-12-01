@@ -1,0 +1,18 @@
+﻿{
+  "story_id": "example_03",
+  "child": {
+    "first_name": "تارا",
+    "age": 9,
+    "interests": ["نقاشی", "کوهنوردی"],
+    "favorite_character": "روباه کوچک",
+    "reading_level": "intermediate"
+  },
+  "story_request": {
+    "theme": "شجاعت و کمک به دوستان",
+    "moral": "با کمک هم می‌شود مشکل‌ها را حل کرد",
+    "setting": "کوهستان در پاییز",
+    "target_word_count": 350,
+    "must_include": ["یک دفتر نقاشی", "یک پل چوبی"],
+    "avoid": ["صحنه‌های ترسناک"]
+  }
+}
