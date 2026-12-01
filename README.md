@@ -1,21 +1,45 @@
-﻿# LLM Agents - Assignment 2
+﻿# Personalized Children's Story Generator (AutoGen)
 
-**Student:** Parisa Abbasabadi
-**Student ID:** 4041284030
+Multi-agent system (AutoGen AgentChat) that writes a personalized bedtime story for a child.
+Three agents: **Author** (drafts), **Editor** (reviews and scores), **Storyteller** (final text).
 
-A multi-agent system built with **AutoGen** that generates personalized children's stories. The system takes a child's profile (name, age, interests, and story requirements) and produces a short story with a title, the story text, and a moral.
+## Setup
 
-## Agents
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
 
-The system uses three agents that work in a loop:
+Copy `.env.example` to `.env` (or set environment variables) and fill in your own key:
+`AVALAI_API_KEY`, `AVALAI_BASE_URL` (https://api.avalai.ir/v1), `AVALAI_MODEL` (gpt-4o-mini).
 
-1. **Author**: writes a draft story. The child is the main hero. The story uses short sentences and one dialogue per paragraph, and the moral appears only once.
-2. **Editor**: reviews the draft. It scores the draft on 7 criteria (each 0-2), checks safety and length, and returns `VERDICT`, `SCORE`, `ISSUES`, and `FEEDBACK`. A draft is approved when the score is 8 or higher and the safety and length checks pass.
-3. **Storyteller**: prepares the final version in the required format (`TITLE`, `STORY`, `MORAL`).
+Never commit real keys. `.env` is in `.gitignore`.
 
-If the Editor does not approve the draft, the Author revises it. At most two revisions are made. After that, the latest draft goes to the Storyteller.
+## Run
 
-The word count is measured by Python code, not by the LLM. The Editor receives the measured count and only judges it.
+    python main.py --input examples/input_01.json --output examples/output_01.json
 
-## Project structure
+Input keys: `child_name`, `age`, `interests`, `theme`, `setting`, `characters`, `ending`, `target_word_count`.
+Output keys: `story_id`, `title`, `story`, `moral`, `age_range`.
 
+## Workflow
+
+1. Author writes a draft (Python counts the words).
+2. Editor scores it (7 criteria, 0-2 each, SCORE out of 10) and returns VERDICT, ISSUES, FEEDBACK.
+3. If VERDICT is REVISE, Author revises. At most 2 revisions.
+4. Storyteller turns the latest draft into the final story.
+
+Full trace: `logs/workflow_log.txt`.
+
+## Tested
+
+- Connection test (`test_connection.py`).
+- One full run on `input_01` (child 7 years old, space and dinosaurs). Final story: 401 words.
+- Editor scores in that run: 7, 7, 9. All three verdicts were REVISE.
+
+## Known limitations
+
+- The editor never returned APPROVE in the test run, so the story went to the Storyteller after 2 revisions, as designed.
+- Word count is checked by Python, but LENGTH and SAFETY ratings come from the LLM and may not match the count.
+- Some sentences are still long for a 7-year-old, and the story has many characters for its length.
+- Only 2 example inputs are tested so far. Safety with inappropriate input is not tested yet.
+- Output depends on the model and provider; the same input may give different text.
